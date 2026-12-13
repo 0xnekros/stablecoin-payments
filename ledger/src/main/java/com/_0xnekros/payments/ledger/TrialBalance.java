@@ -1,54 +1,79 @@
 package com._0xnekros.payments.ledger;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-/*
- * TODO(T6): a trial balance over posted transfers. A read: it checks nothing at write time
- * and draws no aggregate boundary.
- *
- * Build:
- *   - of(transfers, accounts): an entry whose account is not in `accounts`
- *       -> IllegalArgumentException, message contains "unknown account"
- *   - balance(AccountId): on the account's normal side, so a normal balance is positive.
- *       normal side DEBIT:  debits - credits
- *       normal side CREDIT: credits - debits
- *     An account with no entries has a zero balance in its own currency
- *   - totalDebits(Currency), totalCredits(Currency): over all entries, per currency
- *   - balanced(): for every currency, total debits = total credits
- *   - render(names): a readable table, one row per account in the order `accounts` was given,
- *     then one totals line per currency. Format is yours; the test writes it to
- *     ledger/build/trial-balance.txt
- *
- * Check: ./gradlew :ledger:test --tests '*TrialBalanceTest'
- */
 public final class TrialBalance {
+    private final List<Account> accounts;
+    private final Map<AccountId, Money> debits = new HashMap<>();
+    private final Map<AccountId, Money> credits = new HashMap<>();
+    private final Map<Currency, Money> totalDebits = new EnumMap<>(Currency.class);
+    private final Map<Currency, Money> totalCredits = new EnumMap<>(Currency.class);
+    private final Map<AccountId, Account> byId = new HashMap<>();
 
-    private TrialBalance() {
+    private TrialBalance(List<Account> accounts) {
+        this.accounts = List.copyOf(accounts);
+        this.accounts.forEach(a -> byId.put(a.id(), a));
     }
 
     public static TrialBalance of(Collection<Transfer> transfers, List<Account> accounts) {
-        throw new UnsupportedOperationException("TODO(T6)");
+        TrialBalance tb = new TrialBalance(accounts);
+        for (Transfer t : transfers) {
+            for (Entry e : t.entries()) {
+                if (!tb.byId.containsKey(e.account())) {
+                    throw new IllegalArgumentException(
+                        "unknown account " + e.account().value() + " in transfer " + t.id().value()
+                    );
+                }
+                boolean debit = e.direction() == Direction.DEBIT;
+                (debit ? tb.debits : tb.credits).merge(e.account(), e.amount(), Money::plus);
+                (debit ? tb.totalDebits : tb.totalCredits).merge(e.amount().currency(), e.amount(), Money::plus);
+            }
+        }
+        return tb;
     }
 
     public Money balance(AccountId account) {
-        throw new UnsupportedOperationException("TODO(T6)");
+        Account a = byId.get(account);
+        if (a == null) {
+            throw new IllegalArgumentException("unknown account " + account.value());
+        }
+        Money zero = Money.zero(a.currency());
+        Money d = debits.getOrDefault(account, zero);
+        Money c = credits.getOrDefault(account, zero);
+        return a.purpose().normalSide() == Direction.DEBIT ? d.minus(c) : c.minus(d);
     }
 
     public Money totalDebits(Currency currency) {
-        throw new UnsupportedOperationException("TODO(T6)");
+        return totalDebits.getOrDefault(currency, Money.zero(currency));
     }
 
     public Money totalCredits(Currency currency) {
-        throw new UnsupportedOperationException("TODO(T6)");
+        return totalCredits.getOrDefault(currency, Money.zero(currency));
     }
 
     public boolean balanced() {
-        throw new UnsupportedOperationException("TODO(T6)");
+        for (Currency c : Currency.values()) {
+            if (!totalDebits(c).equals(totalCredits(c))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public String render(Map<AccountId, String> names) {
-        throw new UnsupportedOperationException("TODO(T6)");
+        StringBuilder sb = new StringBuilder(
+            String.format("%-12s %-17s %-7s %20s%n", "account", "purpose", "normal", "balance")
+        );
+        for (Account a : accounts) {
+            sb.append(String.format("%-12s %-17s %-7s %20s%n", names.getOrDefault(a.id(), a.id().value().toString()),
+                a.purpose(), a.purpose().normalSide(), balance(a.id())));
+        }
+        for (Currency c : Currency.values()) {
+            if (totalDebits.containsKey(c) || totalCredits.containsKey(c)) {
+                sb.append(String.format("%s  debits %s  credits %s  %s%n", c, totalDebits(c), totalCredits(c),
+                    totalDebits(c).equals(totalCredits(c)) ? "balanced" : "NOT BALANCED"));
+            }
+        }
+        return sb.toString();
     }
 }

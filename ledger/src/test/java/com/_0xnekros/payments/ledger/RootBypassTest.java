@@ -44,8 +44,9 @@ class RootBypassTest {
             """;
 
     static final List<String> BYPASS_ATTEMPTS = List.of(
-            "TODO(T7): create a Transfer from outside the package",
-            "TODO(T7): change a Transfer's entries or status from outside");
+            "new Transfer(id, entries, TransferStatus.POSTED);",
+            "Transfer.Builder builder = Transfer.builder(id); entries.forEach(builder::add); builder.post();"
+    );
 
     @Test
     void control_snippet_compiles() {
