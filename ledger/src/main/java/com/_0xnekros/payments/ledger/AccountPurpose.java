@@ -1,19 +1,54 @@
 package com._0xnekros.payments.ledger;
 
+import java.util.Objects;
+
 /*
  *   CUSTODY_WALLET     asset: the stablecoins we hold on chain for merchants
  *   MERCHANT_PAYABLE   liability: what we owe one merchant, one account per merchant and currency
  *   FEE_REVENUE        revenue: the fees we earn
+ *   UNIDENTIFIED       liability: incoming funds not yet credited to a merchant
+ *   COMPANY_WALLET     asset: the company's own on-chain wallet
+ *   CREDITS_EXPENSE    expense: credits granted to merchants
+ *
+ * Each constant carries a stable string value; that value — never the ordinal —
+ * is what gets persisted to the database.
  */
 public enum AccountPurpose {
-    CUSTODY_WALLET,
-    MERCHANT_PAYABLE,
-    FEE_REVENUE;
+    CUSTODY_WALLET("custody_wallet", Direction.DEBIT),
+    MERCHANT_PAYABLE("merchant_payable", Direction.CREDIT),
+    FEE_REVENUE("fee_revenue", Direction.CREDIT),
+    UNIDENTIFIED("unidentified", Direction.CREDIT),
+    COMPANY_WALLET("company_wallet", Direction.DEBIT),
+    CREDITS_EXPENSE("credits_expense", Direction.DEBIT);
+
+    private final String name;
+    private final Direction normalSide;
+
+    AccountPurpose(String name, Direction normalSide) {
+        this.name = name;
+        this.normalSide = normalSide;
+    }
+
+    public String value() {
+        return name;
+    }
 
     public Direction normalSide() {
-        return switch (this) {
-            case CUSTODY_WALLET -> Direction.DEBIT;
-            case MERCHANT_PAYABLE, FEE_REVENUE -> Direction.CREDIT;
-        };
+        return normalSide;
+    }
+
+    public static AccountPurpose fromValue(String value) {
+        Objects.requireNonNull(value, "value");
+        for (AccountPurpose purpose : values()) {
+            if (purpose.name.equals(value)) {
+                return purpose;
+            }
+        }
+        throw new IllegalArgumentException("Unknown AccountPurpose value: " + value);
+    }
+
+    @Override
+    public String toString() {
+        return name;
     }
 }
