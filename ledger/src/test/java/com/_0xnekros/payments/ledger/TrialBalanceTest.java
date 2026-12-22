@@ -22,9 +22,9 @@ class TrialBalanceTest {
 
     List<Transfer> aDayOfDeposits() {
         return List.of(
-                DepositPosting.deposit(TransferId.newId(), custody, m1, fees, usdc("100"), usdc("1")),
-                DepositPosting.deposit(TransferId.newId(), custody, m2, fees, usdc("250"), usdc("2.50")),
-                DepositPosting.deposit(TransferId.newId(), custody, m1, fees, usdc("40"), usdc("0.40")));
+                new Deposit(custody, m1, fees, usdc("100"), usdc("1"), "0xd1").toTransfer(TransferId.newId()),
+                new Deposit(custody, m2, fees, usdc("250"), usdc("2.50"), "0xd2").toTransfer(TransferId.newId()),
+                new Deposit(custody, m1, fees, usdc("40"), usdc("0.40"), "0xd3").toTransfer(TransferId.newId()));
     }
 
     @Test
@@ -70,7 +70,7 @@ class TrialBalanceTest {
         Account eurMerchant = Account.open(AccountId.newId(), Currency.EURC, AccountPurpose.MERCHANT_PAYABLE);
         Account eurFees = Account.open(AccountId.newId(), Currency.EURC, AccountPurpose.FEE_REVENUE);
         List<Transfer> transfers = new java.util.ArrayList<>(aDayOfDeposits());
-        transfers.add(DepositPosting.deposit(TransferId.newId(), eurCustody, eurMerchant, eurFees, eurc("80"), eurc("0.80")));
+        transfers.add(new Deposit(eurCustody, eurMerchant, eurFees, eurc("80"), eurc("0.80"), "0xd4").toTransfer(TransferId.newId()));
 
         TrialBalance tb = TrialBalance.of(transfers,
                 List.of(custody, m1, m2, fees, eurCustody, eurMerchant, eurFees));

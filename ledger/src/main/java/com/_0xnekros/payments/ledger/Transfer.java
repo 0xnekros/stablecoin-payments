@@ -10,16 +10,25 @@ public final class Transfer {
     private final TransferId id;
     private final List<Entry> entries;
     private final TransferStatus status;
+    private final TransferType type;
+    private final Optional<String> txHash;
+    private final Optional<TransferLink> link;
 
-    private Transfer(TransferId id, List<Entry> entries, TransferStatus status) {
+    private Transfer(
+            TransferId id,
+            List<Entry> entries,
+            TransferStatus status,
+            TransferType type,
+            Optional<String> txHash,
+            Optional<TransferLink> link
+    ) {
         this.id = Objects.requireNonNull(id, "id");
         this.entries = List.copyOf(Objects.requireNonNull(entries, "entries"));   // copy
         this.status = Objects.requireNonNull(status, "status");
+        this.type = Objects.requireNonNull(type, "type");
+        this.txHash = Objects.requireNonNull(txHash, "txHash");
+        this.link = Objects.requireNonNull(link, "link");
         checkRules(this.entries);
-    }
-
-    static Transfer post(TransferId id, List<Entry> entries) {
-        return new Transfer(id, entries, TransferStatus.POSTED);
     }
 
     private static void checkRules(List<Entry> entries) {
@@ -50,6 +59,18 @@ public final class Transfer {
         return status;
     }
 
+    public TransferType type() {
+        return type;
+    }
+
+    public Optional<String> txHash() {
+        return txHash;
+    }
+
+    public Optional<TransferLink> link() {
+        return link;
+    }
+
     static Builder builder(TransferId id) {
         return new Builder(id);
     }
@@ -57,9 +78,27 @@ public final class Transfer {
     static final class Builder {
         private final TransferId id;
         private final List<Entry> entries = new ArrayList<>();
+        private TransferType type;
+        private String txHash;
+        private TransferLink link;
 
         private Builder(final TransferId id) {
             this.id = Objects.requireNonNull(id, "id");
+        }
+
+        Builder type(final TransferType type) {
+            this.type = Objects.requireNonNull(type, "type");
+            return this;
+        }
+
+        Builder txHash(final String txHash) {
+            this.txHash = Objects.requireNonNull(txHash, "txHash");
+            return this;
+        }
+
+        Builder link(final TransferLink link) {
+            this.link = Objects.requireNonNull(link, "link");
+            return this;
         }
 
         Builder debit(final AccountId a, final Money m) {
@@ -78,7 +117,16 @@ public final class Transfer {
         }
 
         Transfer post() {
-            return Transfer.post(id, entries);
+            if (type == null)
+                throw new IllegalStateException("a transfer needs a type");
+            return new Transfer(
+                    id,
+                    entries,
+                    TransferStatus.POSTED,
+                    type,
+                    Optional.ofNullable(txHash),
+                    Optional.ofNullable(link)
+            );
         }
     }
 }
