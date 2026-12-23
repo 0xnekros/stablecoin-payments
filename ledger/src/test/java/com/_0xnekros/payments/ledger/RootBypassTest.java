@@ -44,7 +44,7 @@ class RootBypassTest {
             """;
 
     static final List<String> BYPASS_ATTEMPTS = List.of(
-            "new Transfer(id, entries, TransferStatus.POSTED);",
+            "new Transfer(id, entries, TransferStatus.POSTED, TransferType.DEPOSIT, null, null);",
             "Transfer.Builder builder = Transfer.builder(id); entries.forEach(builder::add); builder.post();"
     );
 
