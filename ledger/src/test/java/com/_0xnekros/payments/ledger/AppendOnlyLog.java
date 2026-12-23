@@ -8,13 +8,14 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * DM2-lab, given plumbing. A table you only INSERT into, with UNIQUE constraints.
+ * In-memory stand-in for a table that is only INSERTed into, with UNIQUE constraints, until the
+ * repository port and its in-memory adapter exist.
  *
  *   new AppendOnlyLog<Transfer>(Transfer::id, t -> ...)   each function is one UNIQUE column
  *
  * A key function may return null: no value, never a duplicate (like NULL in a UNIQUE column).
  * A row whose key is already taken is refused with IllegalStateException("duplicate key ..."),
- * and nothing is added. Re-running the setup script rewrites this file.
+ * and nothing is added.
  */
 final class AppendOnlyLog<T> {
 

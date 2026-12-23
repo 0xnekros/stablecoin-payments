@@ -6,21 +6,26 @@ import java.util.Objects;
 import java.util.function.UnaryOperator;
 
 /**
- * DM2-lab, given plumbing. One row per key and a version per row, like a table with a version column:
+ * In-memory stand-in for a table with a version column, until the repository port and its
+ * in-memory adapter exist:
  *
  *   load(k)          SELECT value, version FROM rows WHERE key = ?
  *   save(k, v, 7)    UPDATE rows SET value = ?, version = 8 WHERE key = ? AND version = 7
  *                    0 rows updated -> StaleVersion
  *
- * load() returns a COPY, made with the function you pass in. Two loads must give two separate
- * objects, or the second decision sees the first one's changes and the race can't happen.
- * (A Java variable holds a reference: DM1-lab T3, the 3 -> 4 -> 5 entries run.)
- * If your value is immutable, pass UnaryOperator.identity().
- *
- * Not thread-safe: the DM2-lab races are two loads, then two saves, in one thread. Real
- * parallel runs come in step 5. Re-running the setup script rewrites this file.
+ * load() returns a COPY, made with the function passed in. Two loads must give two separate
+ * objects, or the second decision sees the first one's changes before anything was saved.
+ * For a value that never changes after loading, pass UnaryOperator.identity().
+ * Not thread-safe: races are simulated as two loads, then two saves, in one thread.
  */
 final class VersionedStore<K, V> {
+
+    /** save() found a newer version than the one loaded. Load and decide again. */
+    static final class StaleVersion extends RuntimeException {
+        StaleVersion(String message) {
+            super(message);
+        }
+    }
 
     record Loaded<V>(V value, long version) {
     }
@@ -61,7 +66,7 @@ final class VersionedStore<K, V> {
             throw new IllegalArgumentException("no row " + key);
         }
         if (row.version() != expectedVersion) {
-            throw new Dm2.StaleVersion(key + ": loaded version " + expectedVersion + ", now " + row.version());
+            throw new StaleVersion(key + ": loaded version " + expectedVersion + ", now " + row.version());
         }
         rows.put(key, new Row<>(copy.apply(value), expectedVersion + 1));
     }
