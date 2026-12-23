@@ -11,34 +11,64 @@ public final class Transfer {
     private final List<Entry> entries;
     private final TransferStatus status;
     private final TransferType type;
-    private final Optional<String> txHash;
-    private final Optional<TransferLink> link;
+    private final String txHash;
+    private final TransferLink link;
 
     private Transfer(
             TransferId id,
             List<Entry> entries,
             TransferStatus status,
             TransferType type,
-            Optional<String> txHash,
-            Optional<TransferLink> link
+            String txHash,
+            TransferLink link
     ) {
         this.id = Objects.requireNonNull(id, "id");
         this.entries = List.copyOf(Objects.requireNonNull(entries, "entries"));   // copy
         this.status = Objects.requireNonNull(status, "status");
         this.type = Objects.requireNonNull(type, "type");
-        this.txHash = Objects.requireNonNull(txHash, "txHash");
-        this.link = Objects.requireNonNull(link, "link");
+        this.txHash = txHash;
+        this.link = link;
+        checkFields(this.type, this.txHash, this.link);
         checkRules(this.entries);
     }
 
+    private static void checkFields(TransferType type, String txHash, TransferLink link) {
+        if (txHash != null && txHash.isBlank()) {
+            throw new IllegalArgumentException("txHash must not be blank");
+        }
+
+        boolean hashRequired = switch (type) {
+            case DEPOSIT, UNIDENTIFIED_DEPOSIT, REORG_REVERSAL -> true;
+            default -> false;
+        };
+        if (hashRequired && txHash == null) {
+            throw new IllegalArgumentException("txHash is required for " + type);
+        }
+
+        switch (type) {
+            case REORG_REVERSAL, MISTAKE_REVERSAL -> {
+                if (link == null) {
+                    throw new IllegalArgumentException("a reversal needs a link to the original: " + type);
+                }
+                if (link.kind() != LinkKind.REVERSES) {
+                    throw new IllegalArgumentException("a reversal link must be REVERSES, got " + link.kind());
+                }
+            }
+            default -> {
+                if (link != null) {
+                    throw new IllegalArgumentException("only a reversal may have a link, got " + link.kind() + " on " + type);
+                }
+            }
+        }
+    }
+
     private static void checkRules(List<Entry> entries) {
-        final List<Entry> copy = List.copyOf(Objects.requireNonNull(entries, "entries"));
-        if (copy.size() < MIN_ENTRIES)
-            throw new IllegalArgumentException("a transfer needs at least 2 entries, got " + copy.size());
-        if (copy.size() > MAX_ENTRIES)
-            throw new IllegalArgumentException("a transfer has at most " + MAX_ENTRIES + " entries, got " + copy.size());
+        if (entries.size() < MIN_ENTRIES)
+            throw new IllegalArgumentException("a transfer needs at least 2 entries, got " + entries.size());
+        if (entries.size() > MAX_ENTRIES)
+            throw new IllegalArgumentException("a transfer has at most " + MAX_ENTRIES + " entries, got " + entries.size());
         final Map<Currency, Money> net = new EnumMap<>(Currency.class);
-        for (Entry e : copy) {
+        for (Entry e : entries) {
             Money signed = e.direction() == Direction.DEBIT ? e.amount() : e.amount().negate();
             net.merge(e.amount().currency(), signed, Money::plus);
         }
@@ -64,11 +94,11 @@ public final class Transfer {
     }
 
     public Optional<String> txHash() {
-        return txHash;
+        return Optional.ofNullable(txHash);
     }
 
     public Optional<TransferLink> link() {
-        return link;
+        return Optional.ofNullable(link);
     }
 
     static Builder builder(TransferId id) {
@@ -92,7 +122,11 @@ public final class Transfer {
         }
 
         Builder txHash(final String txHash) {
-            this.txHash = Objects.requireNonNull(txHash, "txHash");
+            Objects.requireNonNull(txHash, "txHash");
+            if (txHash.isBlank()) {
+                throw new IllegalArgumentException("txHash must not be blank");
+            }
+            this.txHash = txHash;
             return this;
         }
 
@@ -124,8 +158,8 @@ public final class Transfer {
                     entries,
                     TransferStatus.POSTED,
                     type,
-                    Optional.ofNullable(txHash),
-                    Optional.ofNullable(link)
+                    txHash,
+                    link
             );
         }
     }

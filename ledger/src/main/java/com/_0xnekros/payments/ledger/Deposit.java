@@ -2,7 +2,7 @@ package com._0xnekros.payments.ledger;
 
 import java.util.Objects;
 
-public record Deposit(
+record Deposit(
         Account custody,
         Account merchant,
         Account feeRevenue,
@@ -18,6 +18,9 @@ public record Deposit(
         Objects.requireNonNull(gross, "gross");
         Objects.requireNonNull(fee, "fee");
         Objects.requireNonNull(txHash, "txHash");
+        if (txHash.isBlank()) {
+            throw new IllegalArgumentException("txHash must not be blank");
+        }
 
         Posting.requirePurpose(custody, AccountPurpose.CUSTODY_WALLET);
         Posting.requirePurpose(merchant, AccountPurpose.MERCHANT_PAYABLE);

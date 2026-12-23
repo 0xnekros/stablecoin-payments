@@ -2,7 +2,7 @@ package com._0xnekros.payments.ledger;
 
 import java.util.Objects;
 
-public record Payout(
+record Payout(
         Account merchant,
         Account custody,
         Account feeRevenue,

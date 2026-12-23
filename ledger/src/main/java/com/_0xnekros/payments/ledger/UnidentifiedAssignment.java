@@ -2,7 +2,7 @@ package com._0xnekros.payments.ledger;
 
 import java.util.Objects;
 
-public record UnidentifiedAssignment(
+record UnidentifiedAssignment(
         Account unidentified,
         Account merchant,
         Money amount

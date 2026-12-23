@@ -2,7 +2,7 @@ package com._0xnekros.payments.ledger;
 
 import java.util.Objects;
 
-public record CustodyTopUp(
+record CustodyTopUp(
         Account custody,
         Account companyWallet,
         Money amount

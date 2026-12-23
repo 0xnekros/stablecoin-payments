@@ -2,7 +2,7 @@ package com._0xnekros.payments.ledger;
 
 import java.util.Objects;
 
-public record UnidentifiedDeposit(
+record UnidentifiedDeposit(
         Account custody,
         Account unidentified,
         Money gross,
@@ -14,6 +14,9 @@ public record UnidentifiedDeposit(
         Objects.requireNonNull(unidentified, "unidentified");
         Objects.requireNonNull(gross, "gross");
         Objects.requireNonNull(txHash, "txHash");
+        if (txHash.isBlank()) {
+            throw new IllegalArgumentException("txHash must not be blank");
+        }
 
         Posting.requirePurpose(custody, AccountPurpose.CUSTODY_WALLET);
         Posting.requirePurpose(unidentified, AccountPurpose.UNIDENTIFIED_PAYABLE);

@@ -2,7 +2,7 @@ package com._0xnekros.payments.ledger;
 
 import java.util.Objects;
 
-public record FeeWithdrawal(
+record FeeWithdrawal(
         Account companyWallet,
         Account custody,
         Money amount

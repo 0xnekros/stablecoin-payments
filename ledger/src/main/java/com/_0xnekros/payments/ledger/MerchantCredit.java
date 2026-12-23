@@ -2,7 +2,7 @@ package com._0xnekros.payments.ledger;
 
 import java.util.Objects;
 
-public record MerchantCredit(
+record MerchantCredit(
         Account merchant,
         Account expense,
         Money amount

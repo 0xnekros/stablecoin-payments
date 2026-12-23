@@ -45,9 +45,4 @@ public enum TransferType {
                  FEE_WITHDRAWAL, MERCHANT_CREDIT, DEBT_COVER -> TransferGroup.DECISION;
         };
     }
-
-    @Override
-    public String toString() {
-        return value;
-    }
 }

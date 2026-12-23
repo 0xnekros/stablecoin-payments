@@ -21,16 +21,16 @@ public enum AccountPurpose {
     COMPANY_WALLET("company_wallet", Direction.DEBIT),
     MERCHANT_CREDITS_EXPENSE("merchant_credits_expense", Direction.DEBIT);
 
-    private final String name;
+    private final String code;
     private final Direction normalSide;
 
-    AccountPurpose(String name, Direction normalSide) {
-        this.name = name;
+    AccountPurpose(String code, Direction normalSide) {
+        this.code = code;
         this.normalSide = normalSide;
     }
 
-    public String value() {
-        return name;
+    public String code() {
+        return code;
     }
 
     public Direction normalSide() {
@@ -40,15 +40,10 @@ public enum AccountPurpose {
     public static AccountPurpose fromValue(String value) {
         Objects.requireNonNull(value, "value");
         for (AccountPurpose purpose : values()) {
-            if (purpose.name.equals(value)) {
+            if (purpose.code.equals(value)) {
                 return purpose;
             }
         }
         throw new IllegalArgumentException("Unknown AccountPurpose value: " + value);
-    }
-
-    @Override
-    public String toString() {
-        return name;
     }
 }

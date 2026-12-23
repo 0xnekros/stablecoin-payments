@@ -2,7 +2,7 @@ package com._0xnekros.payments.ledger;
 
 import java.util.Objects;
 
-public record MerchantTransfer(
+record MerchantTransfer(
         Account from,
         Account to,
         Money amount

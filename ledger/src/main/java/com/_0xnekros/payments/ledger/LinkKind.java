@@ -25,9 +25,4 @@ public enum LinkKind {
         }
         throw new IllegalArgumentException("Unknown LinkKind value: " + value);
     }
-
-    @Override
-    public String toString() {
-        return value;
-    }
 }
