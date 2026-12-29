@@ -101,6 +101,15 @@ public final class Transfer {
         return Optional.ofNullable(link);
     }
 
+    /** Same content: type, entries, tx hash and link. Tells a retried request from an id used for something else. */
+    boolean sameAs(Transfer other) {
+        Objects.requireNonNull(other, "other");
+        return type == other.type
+                && entries.equals(other.entries)
+                && Objects.equals(txHash, other.txHash)
+                && Objects.equals(link, other.link);
+    }
+
     static Builder builder(TransferId id) {
         return new Builder(id);
     }

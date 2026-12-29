@@ -73,14 +73,14 @@ class LedgerHoldsTest {
     }
 
     @Test
-    void release_twice_changes_nothing_and_post_twice_is_refused() {
+    void release_twice_and_post_twice_change_nothing() {
         TransferId p = TransferId.newId();
         Posting payout = t.payout(a.m, "40.00");
         reserved(reserve(p, payout));
-        ledger.post(p, payout);
+        Transfer first = ledger.post(p, payout);
         ledger.release(p);
         ledger.release(p);
-        assertThrows(IllegalStateException.class, () -> ledger.post(p, payout));
+        assertSame(first, ledger.post(p, payout), "a retried post returns what was posted");
         assertEquals(usdc("10.00"), t.balance(a.m));
         assertEquals(usdc("10.00"), t.available(a.m));
     }
@@ -254,6 +254,18 @@ class LedgerHoldsTest {
         Hold again = reserved(reserve(p, t.payout(a.m, "40.00"))).hold();
         assertEquals(first, again);
         assertEquals(1, t.accounts.activeHolds(a.m.id()).size());
+        assertEquals(usdc("10.00"), t.available(a.m));
+    }
+
+    @Test
+    void the_same_request_racing_itself_gives_back_the_same_hold() {
+        TransferId p = TransferId.newId();
+        Posting payout = t.payout(a.m, "40.00");
+        t.accounts.beforeNextCheckedSave(() -> reserved(reserve(p, payout)));
+        Hold hold = reserved(reserve(p, payout)).hold();   // conflicted, decided again, found its own hold
+        assertEquals(Hold.active(p, a.m.id(), usdc("40.00")), hold);
+        assertEquals(1, t.accounts.activeHolds(a.m.id()).size());
+        assertEquals(1, t.accounts.conflicts());
         assertEquals(usdc("10.00"), t.available(a.m));
     }
 

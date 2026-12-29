@@ -48,4 +48,46 @@ class LedgerRunTest {
         assertTrue(t.transfers.exists(w));
         assertTrue(t.accounts.hold(w).isEmpty());
     }
+
+    // ---- a retried request (same transfer id) ----
+
+    @Test
+    void a_post_retried_returns_the_same_transfer_and_writes_nothing() {
+        TransferId p = TransferId.newId();
+        Posting payout = t.payout(a.m, "40.00");
+        ledger.reserve(p, payout);
+        Transfer first = ledger.post(p, payout);
+        assertSame(first, ledger.post(p, payout));
+        assertEquals(usdc("10.00"), t.balance(a.m));
+    }
+
+    @Test
+    void a_run_retried_after_its_post_finishes_the_release() {
+        TransferId p = TransferId.newId();
+        Posting payout = t.payout(a.m, "40.00");
+        ledger.reserve(p, payout);
+        ledger.post(p, payout);                     // the process stopped here, before release
+        assertEquals(p, ledger.run(p, payout).id());
+        assertEquals(HoldStatus.RELEASED, t.accounts.hold(p).orElseThrow().status());
+        assertEquals(usdc("10.00"), t.balance(a.m));
+        assertEquals(usdc("10.00"), t.available(a.m));
+    }
+
+    @Test
+    void a_run_retried_after_it_finished_returns_the_same_transfer() {
+        TransferId p = TransferId.newId();
+        Posting payout = t.payout(a.m, "40.00");
+        Transfer first = ledger.run(p, payout);
+        assertSame(first, ledger.run(p, payout));
+        assertEquals(usdc("10.00"), t.balance(a.m));
+    }
+
+    @Test
+    void the_same_transfer_id_for_another_posting_is_refused() {
+        TransferId p = TransferId.newId();
+        ledger.run(p, t.payout(a.m, "40.00"));
+        assertThrows(IllegalStateException.class, () -> ledger.run(p, t.payout(a.m, "5.00")));
+        assertThrows(IllegalStateException.class, () -> ledger.post(p, t.payout(a.m, "5.00")));
+        assertEquals(usdc("10.00"), t.balance(a.m));
+    }
 }

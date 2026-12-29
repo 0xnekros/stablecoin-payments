@@ -16,6 +16,8 @@ import java.util.function.Supplier;
  *   release  drops the hold; also how a reserved posting that never posts gets its money back
  * A posting that debits no account we owe is posted directly, with no hold: every RAISE (deposit,
  * top-up), and for now fee withdrawal, merchant credit and debt cover, until T9 guards company money.
+ * A FACT or CORRECTION that debits no account we owe (e.g. a reorg of a custody top-up) is posted the
+ * same way: no hold, no version bump. It can still lower company money, so T9 must cover it.
  */
 final class Ledger {
 
@@ -29,8 +31,8 @@ final class Ledger {
     private final Transfers transfers;
 
     Ledger(Accounts accounts, Transfers transfers) {
-        this.accounts = accounts;
-        this.transfers = transfers;
+        this.accounts = Objects.requireNonNull(accounts, "accounts");
+        this.transfers = Objects.requireNonNull(transfers, "transfers");
     }
 
     void open(Account account) {
@@ -116,15 +118,30 @@ final class Ledger {
 
     /**
      * Step 2. If the transfer debits an account we owe, a missing, released or mismatched hold:
-     * IllegalStateException. So is posting the same id or the same reversal twice.
+     * IllegalStateException. So is reversing the same transfer twice.
+     * Same id and same transfer as one already posted: returns that one, writes nothing.
+     * Same id with another transfer: IllegalStateException.
      */
     Transfer post(TransferId id, Posting posting) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(posting, "posting");
         Transfer transfer = posting.toTransfer(id);
+        Optional<Transfer> posted = alreadyPosted(transfer);
+        if (posted.isPresent()) {
+            return posted.get();
+        }
         toHold(transfer).ifPresent(toHold -> requireActiveHold(id, toHold));
         transfers.append(transfer);
         return transfer;
+    }
+
+    /** What an earlier attempt of this same request posted. The id used for another transfer: IllegalStateException. */
+    private Optional<Transfer> alreadyPosted(Transfer transfer) {
+        Optional<Transfer> posted = transfers.find(transfer.id());
+        if (posted.isPresent() && !posted.get().sameAs(transfer)) {
+            throw new IllegalStateException("Transfer id already used by another transfer: " + transfer.id().value());
+        }
+        return posted;
     }
 
     private void requireActiveHold(TransferId id, ToHold toHold) {
@@ -142,11 +159,20 @@ final class Ledger {
         accounts.release(id);
     }
 
-    /** All steps the posting needs. A refusal: IllegalStateException with the reason. */
+    /**
+     * All steps the posting needs. A refusal: IllegalStateException with the reason.
+     * Safe to retry with the same id: once posted, it only finishes the release and returns what was posted.
+     */
     Transfer run(TransferId id, Posting posting) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(posting, "posting");
-        if (toHold(posting.toTransfer(id)).isEmpty()) {
+        Transfer wanted = posting.toTransfer(id);
+        Optional<Transfer> posted = alreadyPosted(wanted);
+        if (posted.isPresent()) {
+            release(id);   // the earlier attempt may have stopped before it
+            return posted.get();
+        }
+        if (toHold(wanted).isEmpty()) {
             return post(id, posting);
         }
         if (reserve(id, posting) instanceof Reservation.Refused refused) {
@@ -157,8 +183,10 @@ final class Ledger {
         try {
             transfer = post(id, posting);
         } catch (IllegalStateException e) {
-            // Refused for certain (a deposit reversed twice), so the hold must not stay. After any
-            // other failure the transfer may have been posted: then the hold is kept.
+            // Only a duplicate link (a deposit reversed twice) is refused for certain: this transfer will
+            // never post, so its hold must not stay. Otherwise the id was posted, or its hold released, in
+            // the meantime: releasing changes nothing. Any other exception keeps the hold: we can't tell
+            // whether the transfer was posted.
             release(id);
             throw e;
         }

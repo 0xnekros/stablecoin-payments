@@ -56,6 +56,12 @@ final class InMemoryAccounts implements Accounts {
     @Override
     public void saveWithHold(Account account, long loadedVersion, Hold hold) {
         runHook();
+        // As in Postgres: the guarded UPDATE runs first, the INSERT's primary key second.
+        long current = rows.version(account.id());
+        if (current != loadedVersion) {
+            conflicts++;
+            throw new StaleVersionException(account.id() + ": loaded version " + loadedVersion + ", now " + current);
+        }
         refuseDuplicate(hold);
         checkedSave(account, loadedVersion);
         holds.put(hold.transferId(), hold);
