@@ -1,6 +1,7 @@
 package com._0xnekros.payments.ledger;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** One open account per purpose, all USDC, plus a second merchant and one EURC merchant. */
@@ -26,6 +27,10 @@ final class TestAccounts {
         names.put(companyWallet.id(), "company_wallet");
         names.put(creditsExpense.id(), "credits_expense");
         names.put(eurMerchant.id(), "eur_merchant");
+    }
+
+    List<Account> all() {
+        return List.of(custody, m, n, unidentified, fees, companyWallet, creditsExpense, eurMerchant);
     }
 
     /** "D M 30.50" style, for readable failure messages. */

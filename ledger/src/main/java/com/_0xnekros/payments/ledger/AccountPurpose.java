@@ -37,6 +37,14 @@ public enum AccountPurpose {
         return normalSide;
     }
 
+    /** Money we owe someone else: a debit needs a hold first. */
+    public boolean isOwed() {
+        return switch (this) {
+            case MERCHANT_PAYABLE, UNIDENTIFIED_PAYABLE -> true;
+            case CUSTODY_WALLET, COMPANY_WALLET, FEE_REVENUE, MERCHANT_CREDITS_EXPENSE -> false;
+        };
+    }
+
     public static AccountPurpose fromValue(String value) {
         Objects.requireNonNull(value, "value");
         for (AccountPurpose purpose : values()) {

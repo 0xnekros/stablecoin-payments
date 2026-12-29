@@ -4,6 +4,7 @@ import java.util.Objects;
 
 public enum AccountStatus {
     OPEN("open"),
+    CLOSING("closing"),
     CLOSED("closed");
 
     private final String value;
@@ -28,7 +29,8 @@ public enum AccountStatus {
 
     public boolean canMoveTo(AccountStatus next) {
         return switch (this) {
-            case OPEN -> next == CLOSED;
+            case OPEN -> next == CLOSING;
+            case CLOSING -> next == CLOSED;
             case CLOSED -> false;
         };
     }

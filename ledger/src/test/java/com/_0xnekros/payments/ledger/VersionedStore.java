@@ -11,7 +11,7 @@ import java.util.function.UnaryOperator;
  *
  *   load(k)          SELECT value, version FROM rows WHERE key = ?
  *   save(k, v, 7)    UPDATE rows SET value = ?, version = 8 WHERE key = ? AND version = 7
- *                    0 rows updated -> StaleVersion
+ *                    0 rows updated -> StaleVersionException
  *
  * load() returns a COPY, made with the function passed in. Two loads must give two separate
  * objects, or the second decision sees the first one's changes before anything was saved.
@@ -19,13 +19,6 @@ import java.util.function.UnaryOperator;
  * Not thread-safe: races are simulated as two loads, then two saves, in one thread.
  */
 final class VersionedStore<K, V> {
-
-    /** save() found a newer version than the one loaded. Load and decide again. */
-    static final class StaleVersion extends RuntimeException {
-        StaleVersion(String message) {
-            super(message);
-        }
-    }
 
     record Loaded<V>(V value, long version) {
     }
@@ -66,7 +59,7 @@ final class VersionedStore<K, V> {
             throw new IllegalArgumentException("no row " + key);
         }
         if (row.version() != expectedVersion) {
-            throw new StaleVersion(key + ": loaded version " + expectedVersion + ", now " + row.version());
+            throw new StaleVersionException(key + ": loaded version " + expectedVersion + ", now " + row.version());
         }
         rows.put(key, new Row<>(copy.apply(value), expectedVersion + 1));
     }
