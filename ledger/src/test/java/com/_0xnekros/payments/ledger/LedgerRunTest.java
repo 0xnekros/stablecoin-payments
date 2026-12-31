@@ -42,11 +42,13 @@ class LedgerRunTest {
     }
 
     @Test
-    void a_decision_that_debits_nothing_we_owe_runs_without_a_hold() {
+    void a_fee_withdrawal_runs_with_a_company_hold_and_no_merchant_hold() {
+        t.run(t.topUp("10.00"));   // M's 50.00 isn't the company's to withdraw
         TransferId w = TransferId.newId();
         ledger.run(w, new FeeWithdrawal(a.companyWallet, a.custody, usdc("10.00")));
         assertTrue(t.transfers.exists(w));
         assertTrue(t.accounts.hold(w).isEmpty());
+        assertEquals(HoldStatus.RELEASED, t.treasury.hold(w).orElseThrow().status());
     }
 
     // ---- a retried request (same transfer id) ----

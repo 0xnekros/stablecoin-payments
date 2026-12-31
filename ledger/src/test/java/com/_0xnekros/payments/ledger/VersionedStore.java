@@ -1,6 +1,7 @@
 package com._0xnekros.payments.ledger;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
@@ -49,6 +50,11 @@ final class VersionedStore<K, V> {
             throw new IllegalArgumentException("no row " + key);
         }
         return new Loaded<>(copy.apply(row.value()), row.version());
+    }
+
+    /** SELECT value FROM rows. Copies, as in load. */
+    List<V> all() {
+        return rows.values().stream().map(row -> copy.apply(row.value())).toList();
     }
 
     /** UPDATE ... WHERE version = expectedVersion. Stores a copy, version + 1. */

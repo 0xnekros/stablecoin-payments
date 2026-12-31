@@ -29,14 +29,20 @@ final class Ledger {
 
     private final Accounts accounts;
     private final Transfers transfers;
+    private final Treasury treasury;
 
-    Ledger(Accounts accounts, Transfers transfers) {
+    Ledger(Accounts accounts, Transfers transfers, Treasury treasury) {
         this.accounts = Objects.requireNonNull(accounts, "accounts");
         this.transfers = Objects.requireNonNull(transfers, "transfers");
+        this.treasury = Objects.requireNonNull(treasury, "treasury");
     }
 
     void open(Account account) {
         accounts.open(account);
+    }
+
+    void open(CompanyMoney companyMoney) {
+        throw new UnsupportedOperationException("T9");
     }
 
     /**
@@ -202,6 +208,15 @@ final class Ledger {
         Account account = accounts.load(id).account();
         List<Hold> holds = accounts.activeHolds(id);   // before transfers, as in tryReserve
         return Available.of(account, holds, transfers.all());
+    }
+
+    Money companyMoney(Currency currency) {
+        throw new UnsupportedOperationException("T9");
+    }
+
+    /** Reads holds before transfers. */
+    Money companyAvailable(Currency currency) {
+        throw new UnsupportedOperationException("T9");
     }
 
     AccountStatus status(AccountId id) {

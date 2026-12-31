@@ -36,6 +36,11 @@ final class InMemoryAccounts implements Accounts {
     }
 
     @Override
+    public List<Account> all(Currency currency) {
+        return rows.all().stream().filter(account -> account.currency() == currency).toList();
+    }
+
+    @Override
     public List<Hold> activeHolds(AccountId account) {
         return holds.values().stream()
             .filter(h -> h.account().equals(account) && h.status() == HoldStatus.ACTIVE)

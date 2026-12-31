@@ -19,6 +19,9 @@ interface Accounts {
     /** A copy: changing it changes nothing stored until a save. */
     Loaded load(AccountId id);
 
+    /** Every account in this currency, whatever its purpose or status. Copies, as in load. */
+    List<Account> all(Currency currency);
+
     List<Hold> activeHolds(AccountId account);
 
     Optional<Hold> hold(TransferId transferId);

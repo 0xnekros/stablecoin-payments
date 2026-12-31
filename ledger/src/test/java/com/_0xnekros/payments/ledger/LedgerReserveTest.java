@@ -110,10 +110,12 @@ class LedgerReserveTest {
     }
 
     @Test
-    void a_transfer_that_debits_nothing_we_owe_has_nothing_to_reserve() {
+    void a_transfer_that_only_raises_company_money_has_nothing_to_reserve() {
         assertThrows(IllegalArgumentException.class, () -> ledger.reserve(TransferId.newId(),
             new Deposit(a.custody, a.m, a.fees, usdc("10"), usdc("0"), "0xa9")));
-        assertThrows(IllegalArgumentException.class, () -> ledger.reserve(TransferId.newId(),
-            new FeeWithdrawal(a.companyWallet, a.custody, usdc("10"))));
+        Transfer withdrawal = t.withdrawal("10").toTransfer(TransferId.newId());
+        t.transfers.append(withdrawal);
+        assertThrows(IllegalArgumentException.class,
+            () -> ledger.reserve(TransferId.newId(), TestLedger.mistake(withdrawal)));
     }
 }

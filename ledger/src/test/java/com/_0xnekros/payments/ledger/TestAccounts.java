@@ -4,12 +4,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** One open account per purpose, all USDC, plus a second merchant and one EURC merchant. */
+/** One open account per purpose, all USDC, plus two more merchants and one EURC merchant. */
 final class TestAccounts {
 
     final Account custody = open(Currency.USDC, AccountPurpose.CUSTODY_WALLET);
     final Account m = open(Currency.USDC, AccountPurpose.MERCHANT_PAYABLE);
     final Account n = open(Currency.USDC, AccountPurpose.MERCHANT_PAYABLE);
+    final Account k = open(Currency.USDC, AccountPurpose.MERCHANT_PAYABLE);
     final Account unidentified = open(Currency.USDC, AccountPurpose.UNIDENTIFIED_PAYABLE);
     final Account fees = open(Currency.USDC, AccountPurpose.FEE_REVENUE);
     final Account companyWallet = open(Currency.USDC, AccountPurpose.COMPANY_WALLET);
@@ -22,6 +23,7 @@ final class TestAccounts {
         names.put(custody.id(), "custody");
         names.put(m.id(), "M");
         names.put(n.id(), "N");
+        names.put(k.id(), "K");
         names.put(unidentified.id(), "unidentified");
         names.put(fees.id(), "fees");
         names.put(companyWallet.id(), "company_wallet");
@@ -30,7 +32,7 @@ final class TestAccounts {
     }
 
     List<Account> all() {
-        return List.of(custody, m, n, unidentified, fees, companyWallet, creditsExpense, eurMerchant);
+        return List.of(custody, m, n, k, unidentified, fees, companyWallet, creditsExpense, eurMerchant);
     }
 
     /** "D M 30.50" style, for readable failure messages. */
