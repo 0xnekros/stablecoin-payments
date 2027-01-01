@@ -1,5 +1,8 @@
 [versions]
 spring-boot = "4.2.0"
+pitest-plugin = "1.19.0"
+pitest-core = "1.31.1"
+pitest-junit5 = "1.2.3"
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -11,3 +14,4 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+pitest = { id = "info.solidsoft.pitest", version.ref = "pitest-plugin" }
