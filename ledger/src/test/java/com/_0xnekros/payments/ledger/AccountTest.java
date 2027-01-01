@@ -1,5 +1,6 @@
 package com._0xnekros.payments.ledger;
 
+import static com._0xnekros.payments.ledger.Amounts.usdc;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Field;
@@ -30,7 +31,10 @@ class AccountTest {
 
     @Test
     void status_rules_live_in_the_enum() {
-        assertTrue(AccountStatus.OPEN.canMoveTo(AccountStatus.CLOSED));
+        assertTrue(AccountStatus.OPEN.canMoveTo(AccountStatus.CLOSING));
+        assertTrue(AccountStatus.CLOSING.canMoveTo(AccountStatus.CLOSED));
+        assertFalse(AccountStatus.OPEN.canMoveTo(AccountStatus.CLOSED), "skips CLOSING");
+        assertFalse(AccountStatus.CLOSING.canMoveTo(AccountStatus.OPEN));
         assertFalse(AccountStatus.CLOSED.canMoveTo(AccountStatus.OPEN));
         assertFalse(AccountStatus.OPEN.canMoveTo(AccountStatus.OPEN));
         assertFalse(AccountStatus.CLOSED.canMoveTo(AccountStatus.CLOSED));
@@ -39,9 +43,24 @@ class AccountTest {
     @Test
     void closes_once() {
         Account acc = Account.open(AccountId.newId(), Currency.USDC, AccountPurpose.MERCHANT_PAYABLE);
-        acc.close();
+        assertThrows(IllegalStateException.class, () -> acc.finishClosing(usdc("0"), usdc("0")), "skips CLOSING");
+        acc.startClosing();
+        assertEquals(AccountStatus.CLOSING, acc.status());
+        assertThrows(IllegalStateException.class, acc::startClosing);
+        acc.finishClosing(usdc("0"), usdc("0"));
         assertEquals(AccountStatus.CLOSED, acc.status());
-        assertThrows(IllegalStateException.class, acc::close);
+        assertThrows(IllegalStateException.class, () -> acc.finishClosing(usdc("0"), usdc("0")));
+    }
+
+    @Test
+    void closes_only_with_balance_0_and_nothing_held() {
+        Account acc = Account.open(AccountId.newId(), Currency.USDC, AccountPurpose.MERCHANT_PAYABLE);
+        acc.startClosing();
+        assertThrows(IllegalStateException.class, () -> acc.finishClosing(usdc("10"), usdc("0")));
+        assertThrows(IllegalStateException.class, () -> acc.finishClosing(usdc("-10"), usdc("0")), "a debt isn't 0");
+        assertThrows(IllegalStateException.class, () -> acc.finishClosing(usdc("0"), usdc("10")));
+        assertThrows(IllegalStateException.class, () -> acc.finishClosing(usdc("10"), usdc("10")), "0 available isn't enough");
+        assertEquals(AccountStatus.CLOSING, acc.status());
     }
 
     @Test
@@ -49,7 +68,8 @@ class AccountTest {
         AccountId id = AccountId.newId();
         Account a = Account.open(id, Currency.USDC, AccountPurpose.MERCHANT_PAYABLE);
         Account b = Account.open(id, Currency.USDC, AccountPurpose.MERCHANT_PAYABLE);
-        b.close();
+        b.startClosing();
+        b.finishClosing(usdc("0"), usdc("0"));
         assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
         assertNotEquals(a, Account.open(AccountId.newId(), Currency.USDC, AccountPurpose.MERCHANT_PAYABLE));
